@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audio Rhythm Quiz</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; text-align: center; background: #f4f7f6; padding: 20px; }
+        .card { background: white; max-width: 500px; margin: auto; padding: 30px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .notation { font-size: 50px; margin: 20px 0; background: #2c3e50; color: white; padding: 30px; border-radius: 10px; min-height: 80px; letter-spacing: 8px;}
+        button { padding: 12px 20px; margin: 8px; font-size: 18px; cursor: pointer; border: none; border-radius: 8px; background: #3498db; color: white; transition: 0.2s; }
+        button:hover { background: #2980b9; }
+        .play-btn { background: #e67e22; width: 100%; font-weight: bold; margin-bottom: 20px; }
+        .play-btn:hover { background: #d35400; }
+        #feedback { margin-top: 20px; font-weight: bold; font-size: 22px; height: 30px; }
+        .score { font-size: 1.2rem; color: #7f8c8d; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>Rhythm Ear Trainer</h2>
+    <div class="score">Score: <span id="score">0</span></div>
+    
+    <div class="notation" id="measure-display">--</div>
+
+    <button class="play-btn" onclick="playRhythm()">🔊 Listen to Rhythm</button>
+
+    <div id="options">
+        <button onclick="checkAnswer('2/4')">2/4</button>
+        <button onclick="checkAnswer('3/4')">3/4</button>
+        <button onclick="checkAnswer('4/4')">4/4</button>
+    </div>
+
+    <div id="feedback"></div>
+    <button id="next-btn" style="display:none; background: #27ae60; margin-top: 20px;" onclick="generateQuestion()">Next Question →</button>
+</div>
+
+<script>
+    // Audio Setup
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    
+    function playSound(time) {
+        const osc = audioCtx.createOscillator();
+        const envelope = audioCtx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, time); // High pitch click
+        
+        envelope.gain.setValueAtTime(1, time);
+        envelope.gain.exponentialRampToValueAtTime(0.001, time + 0.1);
+
+        osc.connect(envelope);
+        envelope.connect(audioCtx.destination);
+
+        osc.start(time);
+        osc.stop(time + 0.1);
+    }
+
+    const questions = [
+        { notes: "♩ ♩", answer: "2/4", timing: [0, 0.5] },
+        { notes: "♩ ♩ ♩", answer: "3/4", timing: [0, 0.5, 1.0] },
+        { notes: "♩ ♩ ♩ ♩", answer: "4/4", timing: [0, 0.5, 1.0, 1.5] },
+        { notes: "♫ ♩", answer: "2/4", timing: [0, 0.25, 0.5] },
+        { notes: "♩ ♫ ♩", answer: "3/4", timing: [0, 0.5, 0.75, 1.0] },
+        { notes: "η η", answer: "4/4", timing: [0, 1.0] }
+    ];
+
+    let currentQuestion = {};
+    let score = 0;
+
+    function generateQuestion() {
+        document.getElementById('feedback').innerText = "";
+        document.getElementById('next-btn').style.display = "none";
+        currentQuestion = questions[Math.floor(Math.random() * questions.length)];
+        document.getElementById('measure-display').innerText = currentQuestion.notes;
+    }
+
+    function playRhythm() {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        currentQuestion.timing.forEach(t => {
+            playSound(now + t);
+        });
+    }
+
+    function checkAnswer(choice) {
+        const feedback = document.getElementById('feedback');
+        if (choice === currentQuestion.answer) {
+            feedback.innerText = "Correct! 🎉";
+            feedback.style.color = "#27ae60";
+            score++;
+            document.getElementById('score').innerText = score;
+            document.getElementById('next-btn').style.display = "inline-block";
+        } else {
+            feedback.innerText = "Try again! ❌";
+            feedback.style.color = "#e74c3c";
+        }
+    }
+
+    generateQuestion();
+</script>
+</body>
+</html>
